@@ -26,9 +26,9 @@ function App() {
     <FavoritesProvider>
       <QueryClientProvider client={queryClient}>
         <Router>
-          <div className="flex flex-col min-h-screen bg-dark">
+          <div className="flex flex-col min-h-screen bg-dark overflow-x-hidden">
             <Navbar />
-            <main className="flex-grow pt-16">
+            <main className="flex-grow pt-16 overflow-x-hidden"> {/* Added overflow-x-hidden */}
               <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/search" element={<SearchPage />} />

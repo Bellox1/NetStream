@@ -63,7 +63,7 @@ const Navbar = () => {
         <div className="flex items-center gap-10">
           <Link to="/" className="text-primary font-black text-2xl md:text-3xl tracking-tighter flex items-center gap-2 drop-shadow-2xl">
             <Play className="fill-primary" size={28} />
-            <span className="hidden xs:block uppercase italic">NETANIME</span>
+            <span className="block uppercase italic">NETANIME</span>
           </Link>
           
           <div className="hidden lg:flex items-center gap-8">

@@ -94,7 +94,7 @@ const HeroSlider = () => {
   if (isLoading) return <div className="h-[75vh] w-full bg-[#141414] animate-pulse"></div>;
 
   return (
-    <div className="relative h-[85vh] w-full mb-12 shadow-[0_30px_60px_rgba(0,0,0,0.8)]">
+    <div className="relative h-[85vh] w-full mb-12 shadow-[0_30px_60px_rgba(0,0,0,0.8)] overflow-hidden max-w-full">
       <Swiper
         modules={[Autoplay, Pagination, EffectFade]}
         effect="fade"
