@@ -1,29 +1,17 @@
 import axios from 'axios';
 
-// ROTATION DES CLÉs (OMDb a une limite de 1000/jour par clé)
-// Si l'une d'elles affiche 401, on passe à la suivante
-const OMDB_KEYS = ['7f7ab701', 'cc83bb62', 'c22cb980', '5f27a42b'];
-let currentKeyIndex = 0;
-
+const OMDB_API_KEY = '7f7ab701'; // Unique key to keep it simple
 const OMDB_BASE_URL = 'https://www.omdbapi.com/';
 
 const omdbClient = axios.create({
   baseURL: OMDB_BASE_URL,
-  timeout: 10000
+  timeout: 5000
 });
 
 export const tmdbApi = {
-  getNextKey: () => {
-    currentKeyIndex = (currentKeyIndex + 1) % OMDB_KEYS.length;
-    return OMDB_KEYS[currentKeyIndex];
-  },
-
   searchMovies: async (searchTerm, page = 1) => {
     try {
-      const resp = await omdbClient.get('/', { params: { apikey: OMDB_KEYS[currentKeyIndex], s: searchTerm, type: 'movie', page } });
-      if (resp.data.Response === 'False' && resp.data.Error?.includes('Key')) {
-        tmdbApi.getNextKey();
-      }
+      const resp = await omdbClient.get('/', { params: { apikey: OMDB_API_KEY, s: searchTerm, type: 'movie', page } });
       if (resp.data.Response === 'True') {
         return resp.data.Search.map(m => ({ id: m.imdbID, title: m.Title, poster_path: m.Poster !== 'N/A' ? m.Poster : null, year: m.Year, type: 'movie' }));
       }
@@ -33,10 +21,7 @@ export const tmdbApi = {
 
   searchSeries: async (searchTerm, page = 1) => {
     try {
-      const resp = await omdbClient.get('/', { params: { apikey: OMDB_KEYS[currentKeyIndex], s: searchTerm, type: 'series', page } });
-      if (resp.data.Response === 'False' && resp.data.Error?.includes('Key')) {
-        tmdbApi.getNextKey();
-      }
+      const resp = await omdbClient.get('/', { params: { apikey: OMDB_API_KEY, s: searchTerm, type: 'series', page } });
       if (resp.data.Response === 'True') {
         return resp.data.Search.map(s => ({ id: s.imdbID, title: s.Title, poster_path: s.Poster !== 'N/A' ? s.Poster : null, year: s.Year, type: 'tv' }));
       }
@@ -46,7 +31,7 @@ export const tmdbApi = {
 
   getDetails: async (type, id) => {
     try {
-      const resp = await omdbClient.get('/', { params: { apikey: OMDB_KEYS[currentKeyIndex], i: id, plot: 'full' } });
+      const resp = await omdbClient.get('/', { params: { apikey: OMDB_API_KEY, i: id, plot: 'short' } });
       if (resp.data.Response === 'True') {
         const d = resp.data;
         return {
@@ -63,24 +48,20 @@ export const tmdbApi = {
 
   getEpisodes: async (id, season = 1) => {
     try {
-      const resp = await omdbClient.get('/', { params: { apikey: OMDB_KEYS[currentKeyIndex], i: id, Season: season } });
+      const resp = await omdbClient.get('/', { params: { apikey: OMDB_API_KEY, i: id, Season: season } });
       return resp.data.Response === 'True' ? resp.data.Episodes : [];
     } catch (e) { return []; }
   },
 
-  getCategoryData: async (type, keywords) => {
-    try {
-      const results = await Promise.all(keywords.map(kw => type === 'movie' ? tmdbApi.searchMovies(kw) : tmdbApi.searchSeries(kw)));
-      const filtered = results.flat().filter(Boolean).filter(x => x.poster_path);
-      return Array.from(new Map(filtered.map(x => [x.id, x])).values());
-    } catch (e) { return []; }
+  getCategoryData: async (type, keyword) => {
+    return type === 'movie' ? tmdbApi.searchMovies(keyword) : tmdbApi.searchSeries(keyword);
   },
 
   getTrendingMovies: async () => {
-    return await tmdbApi.getCategoryData('movie', ['Marvel', 'Action', 'Thriller', 'Horror', 'Sci-fi']);
+    return await tmdbApi.getCategoryData('movie', 'Marvel');
   },
 
   getTrendingTV: async () => {
-    return await tmdbApi.getCategoryData('tv', ['Breaking', 'Crime', 'Comedy', 'Mystery', 'Drama']);
+    return await tmdbApi.getCategoryData('tv', 'Breaking');
   }
 };

@@ -44,34 +44,34 @@ const HeroSlide = ({ anime }) => {
         className={`w-full h-full object-cover ${isPoster ? 'object-[center_25%]' : 'object-center'} group-hover:scale-105 transition-transform duration-[10s] ease-out brightness-75`}
       />
       
-      <div className="absolute inset-0 z-20 container mx-auto px-4 md:px-8 flex flex-col justify-center items-start pt-20">
+      <div className="absolute inset-0 z-20 container mx-auto px-4 md:px-12 flex flex-col justify-end pb-40 md:pb-32 items-start">
         <motion.div
-          initial={{ opacity: 0, x: -30 }}
-          whileInView={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.8 }}
-          className="max-w-2xl px-4"
+           initial={{ opacity: 0, x: -30 }}
+           whileInView={{ opacity: 1, x: 0 }}
+           transition={{ duration: 0.8 }}
+           className="max-w-4xl px-4"
         >
-          <div className="flex items-center gap-3 mb-4">
-            <span className="bg-primary px-3 py-1 rounded text-xs font-black uppercase tracking-widest flex items-center gap-1.5 shadow-2xl">
-              EN TENDANCE
-            </span>
-          </div>
-          
-          <h1 className="text-4xl md:text-8xl font-black text-white mb-6 leading-none tracking-tighter drop-shadow-2xl italic uppercase">
-            {anime.title_english || anime.title}
-          </h1>
-          
-          <p className="text-white/60 text-base md:text-xl mb-10 line-clamp-3 md:line-clamp-4 max-w-xl italic font-medium leading-[1.6]">
-            {isTranslating ? "Préparation de l'aperçu..." : (translatedSynopsis || anime.synopsis)}
-          </p>
-          
-          <div className="flex flex-wrap items-center gap-6">
-            <Link
-              to={`/player/${anime.mal_id}/1`}
-              className="bg-white text-black flex items-center gap-4 px-12 py-4 rounded font-black uppercase hover:scale-105 active:scale-95 transition-all shadow-2xl hover:bg-white/80 transition-all text-xl"
-            >
-              <Play fill="black" size={24} /> Lecture
-            </Link>
+           <div className="flex items-center gap-2 mb-6 transform -translate-y-2">
+              <span className="bg-primary/95 backdrop-blur-3xl px-4 py-1.5 rounded-sm text-[8px] md:text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-2 shadow-2xl border border-white/10">
+                 🔥 EN TENDANCE
+              </span>
+           </div>
+           
+           <h1 className="text-3xl sm:text-4xl md:text-7xl font-black text-white mb-4 leading-[1.1] md:leading-[0.9] tracking-tighter drop-shadow-[0_20px_20px_rgba(0,0,0,0.8)] italic uppercase">
+              {anime.title_english || anime.title}
+           </h1>
+           
+           <p className="text-white/70 text-sm md:text-lg mb-8 line-clamp-3 md:line-clamp-3 max-w-2xl italic font-medium leading-[1.5] drop-shadow-md">
+              {isTranslating ? "Préparation de l'aperçu..." : (translatedSynopsis || anime.synopsis)}
+           </p>
+           
+           <div className="flex flex-wrap items-center gap-8">
+              <Link
+                 to={`/player/${anime.mal_id}/1`}
+                 className="bg-white text-black flex items-center gap-5 px-16 py-4 rounded-sm font-black uppercase hover:scale-105 active:scale-95 transition-all shadow-2xl hover:bg-white/90 text-lg group"
+              >
+                 <Play fill="black" size={28} className="group-hover:translate-x-1 transition-transform" /> Lecture
+              </Link>
             <button 
               onClick={() => toggleFavorite({ ...anime, id: anime.mal_id, type: 'anime' })}
               className={`p-4 rounded-full transition-all borderActive active:scale-90 border-2 ${isFavorite(anime.mal_id) ? 'bg-primary border-primary text-white shadow-primary/40 shadow-2xl' : 'bg-transparent border-white/50 text-white hover:border-white hover:bg-white/5'}`}
