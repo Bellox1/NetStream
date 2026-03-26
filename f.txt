@@ -1,0 +1,283 @@
+--- FICHIER: src/api/tmdb.js ---
+import axios from 'axios';
+
+// Votre clé activée
+const OMDB_API_KEY = '7f7ab701';
+const OMDB_BASE_URL = 'https://www.omdbapi.com/';
+
+const omdbClient = axios.create({
+  baseURL: OMDB_BASE_URL,
+  timeout: 10000
+});
+
+export const tmdbApi = {
+  // Recherche de films
+  searchMovies: async (searchTerm, page = 1) => {
+    try {
+      const response = await omdbClient.get('/', {
+        params: {
+          apikey: OMDB_API_KEY,
+          s: searchTerm,
+          type: 'movie',
+          page: page
+        }
+      });
+
+      if (response.data.Response === 'True') {
+        return response.data.Search.map(movie => ({
+          id: movie.imdbID,
+          title: movie.Title,
+          name: movie.Title,
+          poster_path: movie.Poster !== 'N/A' ? movie.Poster : null,
+          backdrop_path: movie.Poster !== 'N/A' ? movie.Poster : null,
+          vote_average: 0,
+          release_date: movie.Year,
+          overview: '',
+          year: movie.Year
+        }));
+      }
+      return [];
+    } catch (error) {
+      console.error('Erreur recherche films:', error.message);
+      return [];
+    }
+  },
+
+  searchSeries: async (searchTerm, page = 1) => {
+    try {
+      const response = await omdbClient.get('/', {
+        params: {
+          apikey: OMDB_API_KEY,
+          s: searchTerm,
+          type: 'series',
+          page: page
+        }
+      });
+
+      if (response.data.Response === 'True') {
+        return response.data.Search.map(series => ({
+          id: series.imdbID,
+          title: series.Title,
+          name: series.Title,
+          poster_path: series.Poster !== 'N/A' ? series.Poster : null,
+          backdrop_path: series.Poster !== 'N/A' ? series.Poster : null,
+          vote_average: 0,
+          first_air_date: series.Year,
+          overview: '',
+          year: series.Year
+        }));
+      }
+      return [];
+    } catch (error) {
+      console.error('Erreur recherche séries:', error.message);
+      return [];
+    }
+  },
+
+  getMovieDetails: async (imdbId) => {
+    try {
+      const response = await omdbClient.get('/', {
+        params: {
+          apikey: OMDB_API_KEY,
+          i: imdbId,
+          type: 'movie',
+          plot: 'full'
+        }
+      });
+
+      if (response.data.Response === 'True') {
+        const d = response.data;
+        return {
+          id: d.imdbID,
+          title: d.Title,
+          name: d.Title,
+          poster_path: d.Poster !== 'N/A' ? d.Poster : null,
+          backdrop_path: d.Poster !== 'N/A' ? d.Poster : null,
+          vote_average: parseFloat(d.imdbRating) || 0,
+          release_date: d.Released || d.Year,
+          overview: d.Plot,
+          cast: d.Actors?.split(', ') || [],
+          director: d.Director,
+          genres: d.Genre?.split(', ') || [],
+          runtime: d.Runtime,
+          imdbRating: d.imdbRating,
+          imdbVotes: d.imdbVotes
+        };
+      }
+      return null;
+    } catch (error) {
+      console.error('Erreur détails film:', error.message);
+      return null;
+    }
+  },
+
+  getSeriesDetails: async (imdbId) => {
+    try {
+      const response = await omdbClient.get('/', {
+        params: {
+          apikey: OMDB_API_KEY,
+          i: imdbId,
+          type: 'series',
+          plot: 'full'
+        }
+      });
+
+      if (response.data.Response === 'True') {
+        const d = response.data;
+        return {
+          id: d.imdbID,
+          title: d.Title,
+          name: d.Title,
+          poster_path: d.Poster !== 'N/A' ? d.Poster : null,
+          backdrop_path: d.Poster !== 'N/A' ? d.Poster : null,
+          vote_average: parseFloat(d.imdbRating) || 0,
+          first_air_date: d.Released || d.Year,
+          overview: d.Plot,
+          cast: d.Actors?.split(', ') || [],
+          director: d.Director,
+          genres: d.Genre?.split(', ') || [],
+          totalSeasons: d.totalSeasons,
+          imdbRating: d.imdbRating
+        };
+      }
+      return null;
+    } catch (error) {
+      console.error('Erreur détails série:', error.message);
+      return null;
+    }
+  },
+
+  getTrendingMovies: async () => {
+    const popularMovies = ['Inception', 'The Dark Knight', 'Interstellar', 'The Matrix', 'Pulp Fiction'];
+    const movies = [];
+    for (const title of popularMovies) {
+      const results = await tmdbApi.searchMovies(title);
+      if (results.length > 0) {
+        const details = await tmdbApi.getMovieDetails(results[0].id);
+        if (details) movies.push(details);
+        else movies.push(results[0]);
+      }
+    }
+    return movies;
+  },
+
+  getTrendingTV: async () => {
+    const popularSeries = ['Breaking Bad', 'Game of Thrones', 'Stranger Things', 'The Crown', 'The Mandalorian'];
+    const series = [];
+    for (const title of popularSeries) {
+      const results = await tmdbApi.searchSeries(title);
+      if (results.length > 0) {
+        const details = await tmdbApi.getSeriesDetails(results[0].id);
+        if (details) series.push(details);
+        else series.push(results[0]);
+      }
+    }
+    return series;
+  },
+
+  getDetails: async (type, id) => {
+    if (type === 'movie') return await tmdbApi.getMovieDetails(id);
+    else return await tmdbApi.getSeriesDetails(id);
+  },
+
+  search: async (query) => {
+     const movies = await tmdbApi.searchMovies(query);
+     const series = await tmdbApi.searchSeries(query);
+     return [...movies, ...series];
+  }
+};
+
+--- FICHIER: src/pages/MoviesPage.jsx ---
+import React from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { motion } from 'framer-motion';
+import { Play, Star, Heart } from 'lucide-react';
+import { tmdbApi } from '../api/tmdb';
+
+const MoviesPage = () => {
+  const { data: movies, isLoading } = useQuery({
+    queryKey: ['movies-trending'],
+    queryFn: () => tmdbApi.getTrendingMovies(),
+    retry: 2
+  });
+
+  if (isLoading) return <div className="min-h-screen bg-black flex items-center justify-center p-8 uppercase text-white font-black italic">Accès aux serveurs Cinéma...</div>;
+
+  const featured = movies?.[0];
+
+  return (
+    <div className="min-h-screen bg-dark pb-20">
+      {featured && (
+        <div className="relative h-[70vh] w-full overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-t from-dark via-dark/40 to-transparent z-10"></div>
+          <img 
+            src={featured.backdrop_path} 
+            className="w-full h-full object-cover animate-pan" 
+            alt="Featured" 
+          />
+          <div className="absolute bottom-24 left-12 z-20">
+             <h1 className="text-white text-8xl font-black uppercase tracking-tighter italic drop-shadow-2xl">{featured.title}</h1>
+             <div className="flex items-center gap-6 mt-4 text-sm text-primary font-black">
+                <Star size={20} fill="currentColor" /> {featured.vote_average}
+             </div>
+          </div>
+        </div>
+      )}
+
+      <div className="container mx-auto px-8 -mt-20 relative z-30">
+        <div className="grid grid-cols-5 gap-8">
+          {movies?.slice(1).map((movie) => (
+            <div key={movie.id} className="group cursor-pointer">
+              <div className="relative aspect-[2/3] rounded-2xl overflow-hidden shadow-2xl transition-all group-hover:scale-[1.03] group-hover:border-primary/50 border border-white/5">
+                <img src={movie.poster_path} className="w-full h-full object-cover" alt={movie.title} />
+                <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black to-transparent">
+                   <h3 className="text-white font-black uppercase text-sm italic">{movie.title}</h3>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+export default MoviesPage;
+
+--- FICHIER: src/pages/SeriesPage.jsx ---
+import React from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { motion } from 'framer-motion';
+import { Play, Star } from 'lucide-react';
+import { tmdbApi } from '../api/tmdb';
+
+const SeriesPage = () => {
+  const { data: series, isLoading } = useQuery({
+    queryKey: ['tv-trending'],
+    queryFn: () => tmdbApi.getTrendingTV(),
+  });
+
+  if (isLoading) return <div className="min-h-screen bg-black flex items-center justify-center text-white font-black italic">Serv. TV...</div>;
+
+  return (
+    <div className="min-h-screen bg-dark pb-20 pt-32 px-8">
+      <h1 className="text-white text-6xl font-black uppercase italic mb-12">Séries <span className="text-primary tracking-tighter">Mondiales</span></h1>
+      <div className="grid grid-cols-5 gap-10">
+        {series?.map((serie) => (
+          <div key={serie.id} className="group cursor-pointer">
+             <div className="aspect-[10/14] rounded-lg overflow-hidden border-2 border-white/5 shadow-2xl transition-all group-hover:border-primary/50 group-hover:scale-105">
+                <img src={serie.poster_path} className="w-full h-full object-cover" alt={serie.name} />
+                <div className="absolute inset-x-0 bottom-0 p-6 bg-gradient-to-t from-black to-transparent">
+                   <h3 className="text-white font-black uppercase italic line-clamp-1">{serie.name}</h3>
+                   <div className="flex items-center gap-2 mt-2">
+                      <Star size={12} className="text-primary fill-primary" />
+                      <span className="text-xs font-black text-white">{serie.vote_average}</span>
+                   </div>
+                </div>
+             </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+export default SeriesPage;
